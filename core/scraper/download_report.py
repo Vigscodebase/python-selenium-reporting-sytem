@@ -390,11 +390,18 @@ class ReportDownloader:
             self.driver.execute_script("arguments[0].click();", download_button)
             time.sleep(15)
 
+            # final_download_button = self.wait_clickable(
+            #    "//button[contains(text(), 'Download')]",
+            #    60,
+            #    "Final download confirmation"
+            # )
+
             final_download_button = self.wait_clickable(
-                "//button[contains(text(), 'Download')]",
+                "//button[@id='download-button']",
                 60,
                 "Final download confirmation"
             )
+            
             self.driver.execute_script("arguments[0].click();", final_download_button)
 
             downloaded_file = self.wait_for_download(f"/root/data/{domain}/{formatted_date}/{report_type}")
