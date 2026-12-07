@@ -29,9 +29,9 @@ logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("utils")
 
 # AWS S3 Configuration
-BUCKET_NAME = 'placeholder'
-INPUT_FILE_PATH = 'placeholder'
-REGION = 'placeholder'
+BUCKET_NAME = 'clickmatix-report'
+INPUT_FILE_PATH = 'Input/test_input_gds.csv'
+REGION = 'us-east-1'
 DOWNLOAD_TIMEOUT = 720
 
 
@@ -390,18 +390,11 @@ class ReportDownloader:
             self.driver.execute_script("arguments[0].click();", download_button)
             time.sleep(15)
 
-            # final_download_button = self.wait_clickable(
-            #    "//button[contains(text(), 'Download')]",
-            #    60,
-            #    "Final download confirmation"
-            # )
-
             final_download_button = self.wait_clickable(
-                "//button[@id='download-button']",
+                "//button[contains(text(), 'Download')]",
                 60,
                 "Final download confirmation"
             )
-            
             self.driver.execute_script("arguments[0].click();", final_download_button)
 
             downloaded_file = self.wait_for_download(f"/root/data/{domain}/{formatted_date}/{report_type}")
