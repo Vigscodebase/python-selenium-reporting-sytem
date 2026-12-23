@@ -29,9 +29,9 @@ logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("utils")
 
 # AWS S3 Configuration
-BUCKET_NAME = 'placeholder'
-INPUT_FILE_PATH = 'placeholder'
-REGION = 'placeholder'
+BUCKET_NAME = 'clickmatix-report'
+INPUT_FILE_PATH = 'Input/input_gds.csv'
+REGION = 'us-east-1'
 DOWNLOAD_TIMEOUT = 720
 
 
@@ -195,16 +195,16 @@ class ReportDownloader:
             "too many potentially thresholded requests",
             
             # Data Fetch & Configuration Failures caused by timeouts
-            "data set configuration error",
-            "cannot connect to your dataset",
-            "cannot connect to your data set",
-            "failed to fetch the data",
-            "sorry, looker studio ran into an error",
-            "denied access to google analytics",
+            #"data set configuration error",
+            #"cannot connect to your dataset",
+            #"cannot connect to your data set",
+            #"failed to fetch the data",
+            #"sorry, looker studio ran into an error",
+            #"denied access to google analytics",
             
             # Row Limits & Date Errors
-            "too many rows returned",
-            "date range is not supported"
+            #"too many rows returned",
+            #"date range is not supported"
         ]
         
         try:
@@ -328,13 +328,10 @@ class ReportDownloader:
                 # Check for API Quota Rate Limits continuously while loading
                 page_success = self.wait_for_page_charts_to_load_and_check_quota()
                 
-                if not page_success:
-                    if quota_retries >= MAX_QUOTA_RETRIES:
-                        raise Exception("Max GA4 quota retries reached. Moving to next report to prevent hanging.")
-                        
-                    log.error(f"GA4 API Quota Exhausted! Pausing bot for 15 mins (Attempt {quota_retries + 1}/{MAX_QUOTA_RETRIES})...")
-                    time.sleep(15 * 60) # Wait 15 minutes for tokens to refresh
-                    quota_retries += 1
+                if not page_success and quota_retries == 0:  # only ONE 15-min wait per report
+                    log.error("GA4 quota error. Waiting 15 mins once before retrying...")
+                    time.sleep(15 * 60)
+                    quota_retries = 1
                     
                     log.info("Refreshing page to retry fetching data...")
                     self.driver.refresh()
@@ -350,8 +347,9 @@ class ReportDownloader:
                         
                     continue # Restart the rendering process for this exact same page
                 
-                # Reset quota retries if page loads perfectly
-                quota_retries = 0 
+                if not page_success:
+                    log.warning(f"Quota error still on page {page}. Proceeding so the report gets sent.")
+                    time.sleep(30)  # let the other charts on this page finish loading
                 
                 if page < total_pages:
                     self.go_to_next_page()
@@ -391,11 +389,11 @@ class ReportDownloader:
             time.sleep(15)
 
             # final_download_button = self.wait_clickable(
-            #    "//button[contains(text(), 'Download')]",
-            #    60,
-            #    "Final download confirmation"
+            #     "//button[contains(text(), 'Download')]",
+            #     60,
+            #     "Final download confirmation"
             # )
-
+            
             final_download_button = self.wait_clickable(
                 "//button[@id='download-button']",
                 60,
